@@ -9,6 +9,10 @@ class MovimientoController extends ChangeNotifier {
   double total = 0.0;
   bool loading = false;
 
+  get totalPrestado => movimientos.where((m) => m.tipo == 'prestamo').fold(0.0, (sum, m) => sum + m.monto);
+
+  get totalAbonado => movimientos.where((m) => m.tipo == 'abono').fold(0.0, (sum, m) => sum + m.monto);
+
   Future<void> cargarMovimientos(int personaId) async {
     loading = true;
     notifyListeners();

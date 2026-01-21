@@ -18,4 +18,9 @@ class PersonaRepository {
     final db = await AppDatabase.instance.database;
     await db.delete('personas', where: 'id = ?', whereArgs: [id]);
   }
+
+  Future<void> updatePersona(Persona persona) async {
+    final db = await AppDatabase.instance.database;
+    await db.update('personas', persona.toMap(), where: 'id = ?', whereArgs: [persona.id]);
+  }
 }

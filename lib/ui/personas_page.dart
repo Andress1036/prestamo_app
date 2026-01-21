@@ -131,36 +131,74 @@ class _PersonasPageState extends State<PersonasPage> {
                         ),
                       );
                     },
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete,
-                          color: Colors.red, size: 26),
-                      onPressed: () async {
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (_) => AlertDialog(
-                            title: const Text('Eliminar persona'),
-                            content: Text(
-                                '¿Eliminar a ${p.nombre}? Se eliminarán sus movimientos.'),
-                            actions: [
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.pop(context, false),
-                                child: const Text('Cancelar'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(onPressed: () {
+                          nombreCtrl.text = p.nombre;
+                          showDialog(
+                            context: context,
+                            builder: (_) => AlertDialog(
+                              title: const Text('Editar persona'),
+                              content: TextField(
+                                controller: nombreCtrl,
+                                decoration:
+                                    const InputDecoration(labelText: 'Nombre'),
                               ),
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.pop(context, true),
-                                child: const Text('Eliminar'),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    child: const Text('Cancelar')),
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    final nuevoNombre =
+                                        nombreCtrl.text.trim();
+                                    if (nuevoNombre.isEmpty) return;
+                                    await Provider.of<PersonaController>(
+                                            context,
+                                            listen: false)
+                                        .editPersona(p.id!, nuevoNombre[0].toUpperCase() + nuevoNombre.substring(1));
+                                    if (!mounted) return;
+                                    Navigator.pop(context);
+                                  },
+                                  child: const Text('Guardar'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }, icon: const Icon(Icons.edit, color: Colors.orange, size: 26)),
+                        IconButton(
+                          icon: const Icon(Icons.delete,
+                              color: Colors.red, size: 26),
+                          onPressed: () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: const Text('Eliminar persona'),
+                                content: Text(
+                                    '¿Eliminar a ${p.nombre}? Se eliminarán sus movimientos.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, false),
+                                    child: const Text('Cancelar'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, true),
+                                    child: const Text('Eliminar'),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                        if (confirmed == true) {
-                          await Provider.of<PersonaController>(context,
-                                  listen: false)
-                              .deletePersona(p.id!);
-                        }
-                      },
+                            );
+                            if (confirmed == true) {
+                              await Provider.of<PersonaController>(context,
+                                      listen: false)
+                                  .deletePersona(p.id!);
+                            }
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 );

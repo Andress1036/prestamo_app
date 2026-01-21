@@ -116,7 +116,47 @@ class _MovimientosPageState extends State<MovimientosPage> {
                     ),
                   ),
                 ),
-
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Column(
+                      children: [
+                        Text(
+                          'Total prestado: ',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red,
+                          ),
+                        ),
+                        Text('\$${formatter.format(c.totalPrestado)}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            )),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          'Total abonado: ',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                          ),
+                        ),
+                        Text('\$${formatter.format(c.totalAbonado)}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green,
+                            )),
+                      ],
+                    ),
+                  ],
+                ),
                 // LISTA
                 Expanded(
                   child: c.movimientos.isEmpty

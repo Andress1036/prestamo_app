@@ -214,7 +214,7 @@ class _MovimientosPageState extends State<MovimientosPage> {
                                                 MainAxisAlignment.spaceBetween,
                                             children: [
                                               Text(
-                                                '${isPrestamo ? "+" : "-"} \$${formatter.format(m.monto)}',
+                                                '${isPrestamo ? "-" : "+"} \$${formatter.format(m.monto)}',
                                                 style: TextStyle(
                                                   fontSize: 16,
                                                   fontWeight: FontWeight.bold,

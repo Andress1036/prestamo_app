@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+
 import '../data/database.dart';
 import '../data/movimiento.dart';
 
@@ -26,8 +26,8 @@ class MovimientoRepository {
 
     final result = await db.rawQuery('''
       SELECT 
-        SUM(CASE WHEN tipo = 'prestamo' THEN monto ELSE 0 END) -
-        SUM(CASE WHEN tipo = 'abono' THEN monto ELSE 0 END)
+        SUM(CASE WHEN tipo = 'abono' THEN monto ELSE 0 END) -
+        SUM(CASE WHEN tipo = 'prestamo' THEN monto ELSE 0 END)
       AS total
       FROM movimientos
       WHERE personaId = ?

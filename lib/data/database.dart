@@ -41,20 +41,21 @@ class AppDatabase {
       },
 
       onUpgrade: (db, oldVersion, newVersion) async {
-        // ⚠️ SOLO PARA DESARROLLO: limpia todo
-        await db.execute('DROP TABLE IF EXISTS movimientos');
-        await db.execute('DROP TABLE IF EXISTS personas');
+        // ⚠️ Nunca borrar tablas aquí: contienen los datos del usuario.
+        // Cada cambio de estructura va en su propio bloque
+        // "if (oldVersion < N)" y también debe reflejarse en onCreate.
 
-        // recrea
-        await db.execute('''
-      CREATE TABLE personas (
+        // Versiones anteriores a la 3: crea solo las tablas que falten.
+        if (oldVersion < 3) {
+          await db.execute('''
+      CREATE TABLE IF NOT EXISTS personas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL
       )
     ''');
 
-        await db.execute('''
-      CREATE TABLE movimientos (
+          await db.execute('''
+      CREATE TABLE IF NOT EXISTS movimientos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         personaId INTEGER NOT NULL,
         tipo TEXT NOT NULL,
@@ -64,6 +65,7 @@ class AppDatabase {
         FOREIGN KEY (personaId) REFERENCES personas(id) ON DELETE CASCADE
       )
     ''');
+        }
       },
     );
   }

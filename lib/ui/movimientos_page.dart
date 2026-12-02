@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../controllers/movimiento_controller.dart';
+import '../controllers/persona_controller.dart';
 import '../data/movimiento.dart';
+import 'formato.dart';
+import 'persona_acciones.dart';
+
+enum _MovimientoMenu { editar, borrar }
 
 class MovimientosPage extends StatefulWidget {
   final int personaId;
@@ -19,7 +23,7 @@ class MovimientosPage extends StatefulWidget {
 }
 
 class _MovimientosPageState extends State<MovimientosPage> {
-  final formatter = NumberFormat('#,##0.00', 'es_CO');
+  late String _nombre = widget.personaName;
 
   @override
   void initState() {
@@ -36,53 +40,43 @@ class _MovimientosPageState extends State<MovimientosPage> {
   Widget build(BuildContext context) {
     final c = Provider.of<MovimientoController>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cs = Theme.of(context).colorScheme;
 
-    // COLORES ADAPTADOS A MODO OSCURO
-    final totalBg = isDark ? Colors.grey.shade800 : Colors.black12;
-    final textLight = isDark ? Colors.white : Colors.black;
-    final fechaColor = isDark ? Colors.grey[300] : Colors.grey.shade700;
+    final rojo = isDark ? Colors.red.shade300 : Colors.red.shade700;
+    final verde = isDark ? Colors.green.shade300 : Colors.green.shade700;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Movimientos de ${widget.personaName}')),
-
-      // ------------------------------
-      // BOTTOM BAR REDONDEADO
-      // ------------------------------
-      bottomNavigationBar: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(25),
-          topRight: Radius.circular(25),
-        ),
-        child: BottomAppBar(
-          shape: const CircularNotchedRectangle(),
-          height: 70,
-          color: isDark
-              ? Colors.grey.shade900
-              : const Color.fromARGB(255, 238, 223, 223),
+      appBar: AppBar(
+        title: Text(_nombre),
+        actions: [PersonaMenuButton(onSelected: _onMenuPersona)],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              ElevatedButton.icon(
-                onPressed: () => _openAddDialog(context, tipo: 'prestamo'),
-                icon: const Icon(Icons.add),
-                label: const Text('Préstamo'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => _openAddDialog(tipo: 'prestamo'),
+                  icon: const Icon(Icons.call_made),
+                  label: const Text('Préstamo'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.red.shade600,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
                   ),
                 ),
               ),
-              ElevatedButton.icon(
-                onPressed: () => _openAddDialog(context, tipo: 'abono'),
-                icon: const Icon(Icons.remove),
-                label: const Text('Abono'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => _openAddDialog(tipo: 'abono'),
+                  icon: const Icon(Icons.call_received),
+                  label: const Text('Abono'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.green.shade600,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
                   ),
                 ),
               ),
@@ -90,194 +84,30 @@ class _MovimientosPageState extends State<MovimientosPage> {
           ),
         ),
       ),
-
-      // ------------------------------
-      // LISTA + TOTAL
-      // ------------------------------
       body: c.loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                // TOTAL
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: totalBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Total actual: \$${formatter.format(c.total)}',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: textLight,
-                    ),
-                  ),
+                _Resumen(
+                  total: c.total,
+                  prestado: c.totalPrestado,
+                  abonado: c.totalAbonado,
+                  rojo: rojo,
+                  verde: verde,
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          'Total prestado: ',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.red,
-                          ),
-                        ),
-                        Text('\$${formatter.format(c.totalPrestado)}',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.red,
-                            )),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          'Total abonado: ',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                          ),
-                        ),
-                        Text('\$${formatter.format(c.totalAbonado)}',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green,
-                            )),
-                      ],
-                    ),
-                  ],
-                ),
-                // LISTA
                 Expanded(
                   child: c.movimientos.isEmpty
-                      ? const Center(child: Text('No hay movimientos'))
+                      ? Center(
+                          child: Text(
+                            'No hay movimientos',
+                            style: TextStyle(color: cs.outline),
+                          ),
+                        )
                       : ListView.builder(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                           itemCount: c.movimientos.length,
-                          itemBuilder: (_, i) {
-                            final Movimiento m = c.movimientos[i];
-                            final isPrestamo = m.tipo == "prestamo";
-
-                            // Colores según tipo, ajustados a tema oscuro
-                            final bgColor = isDark
-                                ? (isPrestamo
-                                    ? Colors.red.withOpacity(0.15)
-                                    : Colors.green.withOpacity(0.15))
-                                : (isPrestamo
-                                    ? const Color.fromARGB(255, 255, 241, 241)
-                                    : const Color.fromARGB(255, 243, 254, 242));
-
-                            return Card(
-                              elevation: isDark ? 0 : 2,
-                              margin: const EdgeInsets.only(bottom: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              color: bgColor,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      isPrestamo
-                                          ? Icons.call_made
-                                          : Icons.call_received,
-                                      color:
-                                          isPrestamo ? Colors.red : Colors.green,
-                                      size: 24,
-                                    ),
-
-                                    const SizedBox(width: 10),
-
-                                    // TEXTO
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                '${isPrestamo ? "-" : "+"} \$${formatter.format(m.monto)}',
-                                                style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: isPrestamo
-                                                      ? Colors.red
-                                                      : Colors.green,
-                                                ),
-                                              ),
-                                              Text(
-                                                '${m.fecha.day}/${m.fecha.month}/${m.fecha.year}',
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: fechaColor,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-
-                                          const SizedBox(height: 3),
-
-                                          Text(
-                                            m.descripcion,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: textLight,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // BOTONES
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(
-                                            Icons.edit,
-                                            color: Colors.blue,
-                                          ),
-                                          iconSize: 20,
-                                          onPressed: () =>
-                                              _openEditDialog(context, m),
-                                        ),
-                                        IconButton(
-                                          icon: Icon(
-                                            Icons.delete,
-                                            color: isDark
-                                                ? Colors.white70
-                                                : Colors.black54,
-                                          ),
-                                          iconSize: 20,
-                                          onPressed: () =>
-                                              _confirmDelete(context, m),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
+                          itemBuilder: (_, i) =>
+                              _fila(c.movimientos[i], rojo, verde),
                         ),
                 ),
               ],
@@ -285,128 +115,180 @@ class _MovimientosPageState extends State<MovimientosPage> {
     );
   }
 
-  // ------------------------------
-  // DIALOGS
-  // ------------------------------
+  Widget _fila(Movimiento m, Color rojo, Color verde) {
+    final cs = Theme.of(context).colorScheme;
+    final isPrestamo = m.tipo == 'prestamo';
+    final color = isPrestamo ? rojo : verde;
+    final fecha = '${m.fecha.day}/${m.fecha.month}/${m.fecha.year}';
 
-  void _openAddDialog(BuildContext context, {required String tipo}) {
-    final montoCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (_) {
-        return AlertDialog(
-          title: Text(tipo == 'prestamo' ? 'Nuevo préstamo' : 'Nuevo abono'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: montoCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Monto'),
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 6),
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Icon(
+                isPrestamo ? Icons.call_made : Icons.call_received,
+                color: color,
+                size: 18,
               ),
-              TextField(
-                controller: descCtrl,
-                decoration: const InputDecoration(labelText: 'Descripción'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
             ),
-            ElevatedButton(
-              onPressed: () async {
-                final monto = double.tryParse(montoCtrl.text.trim());
-                if (monto == null || monto <= 0) return;
-
-                final controller = Provider.of<MovimientoController>(
-                  context,
-                  listen: false,
-                );
-
-                if (tipo == 'prestamo') {
-                  await controller.agregarPrestamo(
-                    widget.personaId,
-                    monto,
-                    descCtrl.text,
-                  );
-                } else {
-                  await controller.agregarAbono(
-                    widget.personaId,
-                    monto,
-                    descCtrl.text,
-                  );
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    m.descripcion.isEmpty
+                        ? (isPrestamo ? 'Préstamo' : 'Abono')
+                        : m.descripcion,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    fecha,
+                    style: TextStyle(fontSize: 12, color: cs.outline),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${isPrestamo ? "−" : "+"} \$${formatoMonto.format(m.monto)}',
+              style: TextStyle(fontWeight: FontWeight.bold, color: color),
+            ),
+            PopupMenuButton<_MovimientoMenu>(
+              tooltip: 'Opciones',
+              icon: const Icon(Icons.more_vert),
+              onSelected: (op) {
+                switch (op) {
+                  case _MovimientoMenu.editar:
+                    _openEditDialog(m);
+                  case _MovimientoMenu.borrar:
+                    _confirmDelete(m);
                 }
-
-                if (!context.mounted) return;
-                Navigator.pop(context);
               },
-              child: const Text('Guardar'),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: _MovimientoMenu.editar,
+                  child: ListTile(
+                    leading: Icon(Icons.edit_outlined),
+                    title: Text('Editar'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _MovimientoMenu.borrar,
+                  child: ListTile(
+                    leading: Icon(Icons.delete_outline, color: cs.error),
+                    title: Text('Borrar', style: TextStyle(color: cs.error)),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 
-  void _openEditDialog(BuildContext context, Movimiento m) {
-    final montoCtrl = TextEditingController(text: m.monto.toString());
-    final descCtrl = TextEditingController(text: m.descripcion);
+  // ------------------------------
+  // MENÚ DE LA PERSONA
+  // ------------------------------
 
-    showDialog(
+  Future<void> _onMenuPersona(PersonaMenu op) async {
+    final personas = Provider.of<PersonaController>(context, listen: false);
+    final movimientos =
+        Provider.of<MovimientoController>(context, listen: false);
+
+    switch (op) {
+      case PersonaMenu.editar:
+        final nombre = await pedirNombre(
+          context,
+          titulo: 'Editar persona',
+          inicial: _nombre,
+        );
+        if (nombre == null) return;
+        await personas.editPersona(widget.personaId, nombre);
+        if (!mounted) return;
+        setState(() => _nombre = nombre);
+
+      case PersonaMenu.limpiar:
+        if (movimientos.movimientos.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$_nombre no tiene movimientos')),
+          );
+          return;
+        }
+        final ok = await confirmarLimpiar(
+          context,
+          nombre: _nombre,
+          cantidad: movimientos.movimientos.length,
+        );
+        if (!ok) return;
+        await personas.limpiarMovimientos(widget.personaId);
+        await movimientos.cargarMovimientos(widget.personaId);
+
+      case PersonaMenu.eliminar:
+        final ok = await confirmarEliminar(context, _nombre);
+        if (!ok) return;
+        await personas.deletePersona(widget.personaId);
+        if (!mounted) return;
+        Navigator.pop(context);
+    }
+  }
+
+  // ------------------------------
+  // DIALOGS DE MOVIMIENTOS
+  // ------------------------------
+
+  Future<void> _openAddDialog({required String tipo}) async {
+    final datos = await showDialog<({double monto, String descripcion})>(
       context: context,
-      builder: (_) {
-        return AlertDialog(
-          title: Text('Editar ${m.tipo}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: montoCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Monto'),
-              ),
-              TextField(
-                controller: descCtrl,
-                decoration: const InputDecoration(labelText: 'Descripción'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final nuevoMonto = double.tryParse(montoCtrl.text.trim());
-                if (nuevoMonto == null || nuevoMonto <= 0) return;
+      builder: (_) => _MovimientoDialog(
+        titulo: tipo == 'prestamo' ? 'Nuevo préstamo' : 'Nuevo abono',
+      ),
+    );
+    if (datos == null || !mounted) return;
 
-                final controller = Provider.of<MovimientoController>(
-                  context,
-                  listen: false,
-                );
-                await controller.editarMonto(
-                  m.id!,
-                  nuevoMonto,
-                  widget.personaId,
-                );
+    final controller =
+        Provider.of<MovimientoController>(context, listen: false);
+    if (tipo == 'prestamo') {
+      await controller.agregarPrestamo(
+          widget.personaId, datos.monto, datos.descripcion);
+    } else {
+      await controller.agregarAbono(
+          widget.personaId, datos.monto, datos.descripcion);
+    }
+  }
 
-                if (!context.mounted) return;
-                Navigator.pop(context);
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        );
-      },
+  Future<void> _openEditDialog(Movimiento m) async {
+    final datos = await showDialog<({double monto, String descripcion})>(
+      context: context,
+      builder: (_) => _MovimientoDialog(
+        titulo: m.tipo == 'prestamo' ? 'Editar préstamo' : 'Editar abono',
+        montoInicial: m.monto,
+        descripcionInicial: m.descripcion,
+      ),
+    );
+    if (datos == null || !mounted) return;
+
+    await Provider.of<MovimientoController>(context, listen: false)
+        .editarMovimiento(
+      m.id!,
+      datos.monto,
+      datos.descripcion,
+      widget.personaId,
     );
   }
 
-  void _confirmDelete(BuildContext context, Movimiento m) async {
+  Future<void> _confirmDelete(Movimiento m) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -425,12 +307,160 @@ class _MovimientosPageState extends State<MovimientosPage> {
       ),
     );
 
-    if (confirmed == true) {
-      final controller = Provider.of<MovimientoController>(
-        context,
-        listen: false,
-      );
-      await controller.borrarMovimiento(m.id!, widget.personaId);
+    if (confirmed != true || !mounted) return;
+    await Provider.of<MovimientoController>(context, listen: false)
+        .borrarMovimiento(m.id!, widget.personaId);
+  }
+}
+
+class _Resumen extends StatelessWidget {
+  final double total;
+  final double prestado;
+  final double abonado;
+  final Color rojo;
+  final Color verde;
+
+  const _Resumen({
+    required this.total,
+    required this.prestado,
+    required this.abonado,
+    required this.rojo,
+    required this.verde,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    final String etiqueta;
+    final String valor;
+    if (total < -0.005) {
+      etiqueta = 'Debe';
+      valor = '\$${formatoMonto.format(total.abs())}';
+    } else if (total > 0.005) {
+      etiqueta = 'A favor';
+      valor = '\$${formatoMonto.format(total)}';
+    } else {
+      etiqueta = 'Saldo';
+      valor = 'Al día';
     }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(etiqueta, style: TextStyle(color: cs.outline)),
+          Text(
+            valor,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Prestado \$${formatoMonto.format(prestado)}',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: rojo),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  'Abonado \$${formatoMonto.format(abonado)}',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: verde),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Diálogo para crear o editar un movimiento (monto y descripción).
+class _MovimientoDialog extends StatefulWidget {
+  final String titulo;
+  final double? montoInicial;
+  final String descripcionInicial;
+
+  const _MovimientoDialog({
+    required this.titulo,
+    this.montoInicial,
+    this.descripcionInicial = '',
+  });
+
+  @override
+  State<_MovimientoDialog> createState() => _MovimientoDialogState();
+}
+
+class _MovimientoDialogState extends State<_MovimientoDialog> {
+  late final TextEditingController _monto = TextEditingController(
+    text: widget.montoInicial == null
+        ? ''
+        : formatoMonto.format(widget.montoInicial),
+  );
+  late final TextEditingController _desc =
+      TextEditingController(text: widget.descripcionInicial);
+  final _descFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _monto.dispose();
+    _desc.dispose();
+    _descFocus.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    final monto = parseMonto(_monto.text);
+    if (monto == null || monto <= 0) return;
+    Navigator.pop(context, (monto: monto, descripcion: _desc.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.titulo),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _monto,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [MontoInputFormatter()],
+            textInputAction: TextInputAction.next,
+            onEditingComplete: _descFocus.requestFocus,
+            decoration: const InputDecoration(
+              labelText: 'Monto',
+              prefixText: '\$ ',
+            ),
+          ),
+          TextField(
+            controller: _desc,
+            focusNode: _descFocus,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _guardar(),
+            decoration: const InputDecoration(labelText: 'Descripción'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+      ],
+    );
   }
 }

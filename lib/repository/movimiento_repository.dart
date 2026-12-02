@@ -43,6 +43,24 @@ class MovimientoRepository {
         where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> updateMovimiento(
+      int id, double nuevoMonto, String descripcion) async {
+    final db = await AppDatabase.instance.database;
+    await db.update(
+      'movimientos',
+      {'monto': nuevoMonto, 'descripcion': descripcion},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Borra todos los movimientos de una persona; la persona se conserva.
+  Future<void> deleteByPersona(int personaId) async {
+    final db = await AppDatabase.instance.database;
+    await db.delete('movimientos',
+        where: 'personaId = ?', whereArgs: [personaId]);
+  }
+
   Future<void> deleteMovimiento(int id) async {
     final db = await AppDatabase.instance.database;
     await db.delete('movimientos', where: 'id = ?', whereArgs: [id]);

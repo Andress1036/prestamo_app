@@ -48,8 +48,9 @@ class MovimientoController extends ChangeNotifier {
     await cargarMovimientos(personaId);
   }
 
-  Future<void> editarMonto(int id, double nuevoMonto, int personaId) async {
-    await _repo.updateMonto(id, nuevoMonto);
+  Future<void> editarMovimiento(
+      int id, double nuevoMonto, String descripcion, int personaId) async {
+    await _repo.updateMovimiento(id, nuevoMonto, descripcion);
     await cargarMovimientos(personaId);
   }
 

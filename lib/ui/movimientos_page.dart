@@ -359,7 +359,11 @@ class _Resumen extends StatelessWidget {
           Text(etiqueta, style: TextStyle(color: cs.outline)),
           Text(
             valor,
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: total < -0.005 ? rojo : verde,
+            ),
           ),
           const SizedBox(height: 8),
           Row(

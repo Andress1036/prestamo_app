@@ -266,7 +266,7 @@ class _Saldo extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.outline;
     final verde = isDark ? Colors.green.shade300 : Colors.green.shade700;
-    final deuda = isDark ? Colors.amber.shade300 : Colors.orange.shade900;
+    final deuda = isDark ? Colors.red.shade300 : Colors.red.shade700;
 
     if (resumen.conDeuda) {
       return Column(
